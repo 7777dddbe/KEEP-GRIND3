@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="it" class="dark-theme">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Keep Grind</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <header>
+        <div class="logo">Keep<span>Grind</span></div>
+        <div class="top-buttons">
+            <button class="btn-circle" id="theme-toggle" onclick="toggleTheme()">☀️</button>
+            <button class="btn-circle" id="logout-btn" onclick="logout()" style="display:none;">🚪</button>
+        </div>
+    </header>
+
+    <div id="floating-timer">
+        <span id="workout-timer-display">Recupero: 00:00</span>
+    </div>
+
+    <section id="view-login" class="view-section active">
+        <h2>Accedi</h2>
+        <div class="card">
+            <div class="input-group">
+                <label>Ruolo</label>
+                <select id="login-role">
+                    <option value="client">Cliente / Ospite</option>
+                    <option value="pt">Personal Trainer</option>
+                    <option value="owner">Owner Special Login</option>
+                </select>
+            </div>
+            <div id="credentials-fields">
+                <div class="input-group">
+                    <label>Username</label>
+                    <input type="text" id="login-user" placeholder="Inserisci username" value="ale">
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="login-pass" placeholder="••••••••" value="fit99">
+                </div>
+            </div>
+            <button class="btn-primary" onclick="processLogin()">Entra</button>
+        </div>
+    </section>
+
+    <section id="view-owner" class="view-section">
+        <h2>Owner Panel</h2>
+        <div class="card">
+            <h3>Crea Personal Trainer</h3>
+            <div class="input-group"><input type="text" id="new-pt-name" placeholder="Nome PT"></div>
+            <div class="input-group"><input type="text" id="new-pt-user" placeholder="Username"></div>
+            <div class="input-group"><input type="password" id="new-pt-pass" placeholder="Password"></div>
+            <button class="btn-primary" onclick="createPT()">Registra</button>
+        </div>
+        <div class="card">
+            <h3>Lista PT</h3>
+            <div id="pt-list-container"></div>
+        </div>
+    </section>
+
+    <section id="view-pt" class="view-section">
+        <h2>PT Dashboard</h2>
+        
+        <div class="card">
+            <h3>Crea Nuovo Cliente</h3>
+            <div class="input-group"><input type="text" id="new-client-name" placeholder="Nome"></div>
+            <div class="input-group"><input type="text" id="new-client-user" placeholder="Username"></div>
+            <div class="input-group"><input type="text" id="new-client-pass" placeholder="Password"></div>
+            <button class="btn-primary" onclick="createClient()">Registra Cliente</button>
+        </div>
+
+        <div class="card">
+            <h3>Gestisci Cliente</h3>
+            <select id="pt-client-selector" onchange="loadClientDataForPT()"></select>
+        </div>
+
+        <div id="pt-workout-builder" style="display:none;">
+            <div class="card">
+                <h3>Schede di Allenamento</h3>
+                <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 15px;">Aggiungi schede, esercizi e note per il tuo cliente.</p>
+                
+                <div id="pt-schede-list"></div>
+                
+                <button class="btn-primary" onclick="addSchedaToClient()" style="margin-top:10px;">+ Nuova Scheda</button>
+            </div>
+
+            <div class="card" id="chart-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="margin:0;">Progressione (Kg x Reps)</h3>
+                    <select id="chart-timeframe" onchange="refreshPTChart()" style="width: auto; padding: 5px; font-size: 12px;">
+                        <option value="all">Tutto</option>
+                        <option value="week">Settimana</option>
+                        <option value="month">Mese</option>
+                        <option value="year">Anno</option>
+                    </select>
+                </div>
+                <div style="position: relative; height: 250px; width: 100%;">
+                    <canvas id="progressionChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Storico Allenamenti Finiti</h3>
+                <div id="pt-client-history"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="view-client" class="view-section">
+        <h2 id="client-welcome-title">I tuoi Workout</h2>
+        
+        <div id="client-pre-workout">
+            <p style="color:var(--text-secondary); margin-bottom:15px;">Seleziona la scheda di oggi. Il timer del recupero parte solo quando completi una serie.</p>
+            <div id="client-schede-list"></div>
+        </div>
+
+        <div id="client-active-workout" style="display: none; margin-top: 10px;">
+            <div class="card" style="margin-bottom: 10px;">
+                <h3 id="active-scheda-title">Scheda Attiva</h3>
+            </div>
+            
+            <div id="client-exercises-list"></div>
+            
+            <button class="btn-danger" onclick="showEndWorkoutModal()">⏹️ Termina Allenamento</button>
+        </div>
+
+        <div id="client-rpe-modal" class="card" style="display: none; margin-top: 20px; border-color: var(--accent-color); border-width: 2px;">
+            <h3>Allenamento Terminato!</h3>
+            <p>Durata Totale: <b id="final-time-display">00:00</b></p>
+            <p style="margin-top: 10px; font-size: 14px;">Quanto è stato difficile? (1 = Leggero, 5 = Estremo)</p>
+            <div class="rpe-scale" id="rpe-buttons">
+                <button class="rpe-btn" onclick="selectRPE(1, this)">1</button>
+                <button class="rpe-btn" onclick="selectRPE(2, this)">2</button>
+                <button class="rpe-btn" onclick="selectRPE(3, this)">3</button>
+                <button class="rpe-btn" onclick="selectRPE(4, this)">4</button>
+                <button class="rpe-btn" onclick="selectRPE(5, this)">5</button>
+            </div>
+            <button class="btn-primary" onclick="submitWorkoutLog()">Salva & Invia al PT</button>
+        </div>
+    </section>
+
+    <section id="view-macro" class="view-section">
+        <h2>AI Macro Coach</h2>
+        
+        <div class="card" id="macro-questionnaire-card">
+            <h3>Imposta Piano Nutrizionale</h3>
+            <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 20px;">Rispondi per calcolare il fabbisogno giornaliero.</p>
+            
+            <div style="display:flex; gap:10px;">
+                <div class="input-group" style="flex:1;"><label>Altezza (cm)</label><input type="number" id="q-height" value="175"></div>
+                <div class="input-group" style="flex:1;"><label>Peso (kg)</label><input type="number" id="q-weight" value="75"></div>
+            </div>
+            
+            <div style="display:flex; gap:10px;">
+                <div class="input-group" style="flex:1;"><label>Età</label><input type="number" id="q-age" value="26"></div>
+                <div class="input-group" style="flex:1;"><label>Sesso</label><select id="q-gender"><option value="M">Uomo</option><option value="F">Donna</option></select></div>
+            </div>
+
+            <div class="input-group">
+                <label>Quanti workout a settimana?</label>
+                <select id="q-freq"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select>
+            </div>
+            <div class="input-group"><label>Durata media (Minuti)</label><input type="number" id="q-duration" value="75"></div>
+            <div class="input-group">
+                <label>Obiettivo Fisico</label>
+                <select id="q-goal"><option value="loose">Dimagrimento</option><option value="maintain">Mantenimento</option><option value="gain" selected>Prendere Massa</option></select>
+            </div>
+            <button class="btn-primary" onclick="submitOnboarding()">Genera Piano AI</button>
+        </div>
+
+        <div id="macro-dashboard" style="display: none;">
+            <div class="card" style="text-align: center;">
+                <button class="card-header-action" onclick="resetOnboarding()">⚙️</button>
+                <div class="gauge-container" style="margin-top: 10px;">
+                    <div class="gauge-arch"></div>
+                    <div class="gauge-progress" id="g-progress"></div>
+                    <div class="gauge-data">
+                        <div class="gauge-value" id="kcal-left-display">2200</div>
+                        <div class="gauge-label">Kcal Rimaste</div>
+                    </div>
+                </div>
+                <p style="font-size:12px; color:var(--text-secondary); font-weight:500;">Budget Giornaliero: <span id="kcal-budget-span">2200</span> kcal</p>
+            </div>
+
+            <div class="card">
+                <h3>I tuoi Macro</h3>
+                <div class="macro-progress-container">
+                    <div class="macro-row"><div class="macro-labels"><span style="color: var(--macro-p);">Proteine (P)</span><span id="label-p">0g / 150g</span></div><div class="macro-bar-bg"><div class="macro-bar-fill" id="bar-p" style="background-color: var(--macro-p);"></div></div></div>
+                    <div class="macro-row"><div class="macro-labels"><span style="color: var(--macro-c);">Carboidrati (C)</span><span id="label-c">0g / 250g</span></div><div class="macro-bar-bg"><div class="macro-bar-fill" id="bar-c" style="background-color: var(--macro-c);"></div></div></div>
+                    <div class="macro-row"><div class="macro-labels"><span style="color: var(--macro-f);">Grassi (F)</span><span id="label-f">0g / 65g</span></div><div class="macro-bar-bg"><div class="macro-bar-fill" id="bar-f" style="background-color: var(--macro-f);"></div></div></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Analisi Piatto AI</h3>
+                <div class="photo-box" id="photo-box-simulator" onclick="simulateAICamera()">
+                    <span style="font-size:30px; margin-bottom:5px;">📸</span><b style="font-size:14px; color:var(--text-color);">Invia Piatto all'AI</b><span style="font-size:12px;">Scatta o carica immagine</span>
+                </div>
+                <div id="ai-status" style="text-align:center; font-size:13px; color:var(--accent-color); font-weight:600; margin-top:12px;"></div>
+            </div>
+        </div>
+    </section>
+
+    <nav class="tab-bar">
+        <button class="tab-item active" id="tab-home" onclick="switchTab('login')" style="display:flex;">
+            <span class="tab-icon">👤</span><span>Profilo</span>
+        </button>
+        <button class="tab-item" id="tab-workout" onclick="switchTab('client')">
+            <span class="tab-icon">🏋️‍♂️</span><span>Allenati</span>
+        </button>
+        <button class="tab-item" id="tab-macro" onclick="switchTab('macro')">
+            <span class="tab-icon">🥗</span><span>AI Macro</span>
+        </button>
+    </nav>
+
+    <script src="script.js"></script>
+</body>
+</html>
